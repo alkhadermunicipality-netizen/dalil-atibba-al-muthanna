@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="دليل أطباء السماوة والمثنى - ابحث عن الطبيب والاختصاص ورقم الحجز.">
+<title>دليل أطباء السماوة والمثنى</title>
+<style>
+:root{--green:#0f766e;--dark:#123b3a;--bg:#f3f7f6;--ink:#183332;--muted:#647876;--line:#dce8e5}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(130deg,#0f766e,#164e63);color:white;padding:30px 18px 26px}
+.wrap{max-width:1050px;margin:auto;padding:0 16px}
+h1{font-size:clamp(24px,4vw,36px);margin:0 0 9px}.sub{opacity:.9;margin:0}
+main{padding:22px 0 48px}.tools{background:white;padding:16px;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #123b3a0c}
+input,select{font:inherit;border:1px solid #cbdad7;border-radius:10px;padding:13px;width:100%;background:#fff;color:var(--ink);outline-color:var(--green)}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;color:var(--muted);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:13px;margin-top:16px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 3px 12px #123b3a08}
+.card h2{font-size:19px;margin:0 0 10px;color:var(--dark)}
+.tag{display:inline-block;background:#e4f3f0;color:#12665f;border-radius:20px;padding:5px 10px;font-size:13px;margin-bottom:10px}
+.detail{font-size:14px;line-height:1.8;color:#526765;overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;margin-top:13px}.call{display:inline-block;text-decoration:none;background:var(--green);color:white;padding:9px 14px;border-radius:9px;font-weight:bold}
+.empty{text-align:center;color:var(--muted);padding:30px;grid-column:1/-1}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:560px){.filters{grid-template-columns:1fr}header{padding-top:24px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>دليل أطباء السماوة والمثنى</h1><p class="sub">ابحث عن الطبيب أو الاختصاص واعثر على رقم الحجز</p></div></header>
+<main class="wrap">
+<section class="tools">
+<div class="filters">
+<input id="q" type="search" placeholder="ابحث باسم الطبيب أو الاختصاص أو المستشفى..." aria-label="بحث">
+<select id="specialty" aria-label="تصفية حسب الاختصاص"><option value="">كل الاختصاصات</option></select>
+</div>
+<div class="stats"><span id="count">جارٍ تحميل الدليل...</span><span>•</span><span>دليل أطباء السماوة والمثنى</span></div>
+</section>
+<section id="cards" class="cards" aria-live="polite"></section>
+</main>
+<footer>دليل أطباء السماوة والمثنى — يرجى التأكد من أوقات الدوام والحجز هاتفياً قبل الزيارة.</footer>
+<script>
+let doctors=[];
+const q=document.getElementById('q'), specialty=document.getElementById('specialty'), cards=document.getElementById('cards'), count=document.getElementById('count');
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ const term=q.value.trim().toLocaleLowerCase('ar'), spec=specialty.value;
+ const filtered=doctors.filter(d=>(!spec||d.specialty===spec)&&[d.name,d.specialty,d.address,d.phone,d.hours,d.notes].join(' ').toLocaleLowerCase('ar').includes(term));
+ count.textContent=`عرض ${filtered.length} من أصل ${doctors.length} سجلاً`;
+ cards.innerHTML=filtered.length?filtered.map(d=>`<article class="card">
+ <h2>${esc(d.name)}</h2><span class="tag">${esc(d.specialty||'اختصاص غير محدد')}</span>
+ <div class="detail"><div><b>العنوان:</b> ${esc(d.address||'غير محدد')}</div>
+ ${d.hours?`<div><b>أوقات الدوام:</b> ${esc(d.hours)}</div>`:''}
+ ${d.notes?`<div><b>ملاحظات:</b> ${esc(d.notes)}</div>`:''}
+ <div><b>رقم الحجز:</b> ${esc(d.phone||'غير متوفر')}</div></div>
+ ${d.phone?`<div class="actions"><a class="call" href="tel:${esc(d.phone)}">اتصال / حجز</a></div>`:''}
+ </article>`).join(''):'<div class="empty">لا توجد نتائج مطابقة للبحث.</div>';
+}
+fetch('./doctors.json').then(r=>{if(!r.ok)throw Error('تعذر تحميل البيانات');return r.json()}).then(rows=>{
+ doctors=rows;
+ const opts=[...new Set(doctors.map(d=>d.specialty).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+ opts.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;specialty.appendChild(o)});
+ render();
+}).catch(()=>{count.textContent='تعذر تحميل بيانات الدليل';cards.innerHTML='<div class="empty">تأكد من رفع ملف doctors.json مع index.html إلى المستودع.</div>'});
+q.addEventListener('input',render);specialty.addEventListener('change',render);
+</script>
+</body></html>
